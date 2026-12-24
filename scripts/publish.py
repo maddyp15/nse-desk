@@ -52,7 +52,7 @@ FALLBACK = ("RELIANCE TCS HDFCBANK ICICIBANK INFY SBIN BHARTIARTL ITC LT KOTAKBA
 # volume shockers, and the post-market and weekly reviews carry sectors, breadth, industries and lists.
 SLOT_CONTENT = {"pre": set(), "intra": {"stocks"}, "post": {"sectors", "breadth", "industries", "stocks"},
                 "weekly": {"sectors", "breadth", "industries", "stocks"}}
-SLOT_WINDOW = {"pre": (7 * 60 + 30, 9 * 60 + 14), "intra": (9 * 60 + 45, 11 * 60 + 30), "post": (15 * 60 + 45, 23 * 60 + 59)}
+SLOT_WINDOW = {"pre": (7 * 60 + 30, 9 * 60 + 14), "intra": (9 * 60 + 35, 11 * 60 + 30), "post": (15 * 60 + 45, 23 * 60 + 59)}
 
 
 def now_ist():
