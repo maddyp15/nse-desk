@@ -3,8 +3,8 @@ on:
   schedule:
     - cron: "15 3 * * 1-5"    # 08:45 IST pre-market
     - cron: "40 3 * * 1-5"    # 09:10 IST pre-market backup
-    - cron: "20 4 * * 1-5"    # 09:50 IST intraday
-    - cron: "45 4 * * 1-5"    # 10:15 IST intraday backup
+    - cron: "10 4 * * 1-5"    # 09:40 IST intraday
+    - cron: "35 4 * * 1-5"    # 10:05 IST intraday backup
     - cron: "45 10 * * 1-5"   # 16:15 IST post-market
     - cron: "10 11 * * 1-5"   # 16:40 IST post-market backup
     - cron: "50 4 * * 6"      # Sat 10:20 IST weekly
@@ -49,7 +49,7 @@ jobs:
         run: |
           case "$SCHED" in
             "15 3 * * 1-5"|"40 3 * * 1-5") S=pre;;
-            "20 4 * * 1-5"|"45 4 * * 1-5") S=intra;;
+            "10 4 * * 1-5"|"35 4 * * 1-5") S=intra;;
             "45 10 * * 1-5"|"10 11 * * 1-5") S=post;;
             "50 4 * * 6"|"30 5 * * 6") S=weekly;;
             "0 2 * * 6") S=rates;;
