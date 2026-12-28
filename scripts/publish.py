@@ -1306,8 +1306,8 @@ def main():
     paths = paths or render(view, slot)
     if "--no-telegram" in sys.argv:
         print("telegram: disabled by flag")
-    elif slot == "intra":
-        print("telegram: the owner's PC sends the intraday pictures; only the page is published here")
+    elif slot in ("intra", "post"):
+        print("telegram: the owner's PC sends these pictures; only the page is published here")
         state.setdefault("sent", {})[slot] = view["date"]    # done for the day: a second trigger must not run it again
     elif dup and "--force" not in sys.argv:
         print("telegram: skipped (index values unchanged since the last run)")
