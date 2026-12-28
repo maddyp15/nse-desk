@@ -391,13 +391,8 @@ def index_view(slot, key, name, d, intr, vix, vixchg, rates, today):
     if slot == "weekly":
         sign = "up" if v["week"]["chg"] > 0 else "dn"
         wt = "up" if cur.Close > wk.Close.rolling(10).mean().iloc[-1] else "dn"
-        k, hit = lookup(((rates or {}).get("weekly") or {}).get(key),
-                        [f"{sign}|{wt}|{vb}", f"{sign}|{wt}|*", f"{sign}|*|*", "*|*|*"])
-        if hit:
-            v["setup"] = f"last week {'up' if sign == 'up' else 'down'}, {'above' if wt == 'up' else 'below'} 10-week average, VIX {vb}"
-            v["probs"] = [{"label": "Next week closes higher", "p": hit["p_up"], "n": hit["n"]}]
-            v["range"] = {"text": "next-week return %: median (5th to 95th percentile)", "med": hit["med"],
-                          "lo": hit["p5"], "hi": hit["p95"]}
+        # No odds from this table any more: replayed week by week they told nothing. scripts/weekly.py counts the ones that do.
+        v["setup"] = f"last week {'up' if sign == 'up' else 'down'}, {'above' if wt == 'up' else 'below'} 10-week average, VIX {vb}"
     else:
         tr = "up" if ref > sma[20] else "dn"
         gb = gap_bucket(gap)
@@ -1092,6 +1087,21 @@ def page_stocks(view):
     return p
 
 
+def previous_week_plan(today):
+    """The weekly plan published before this one, to say whether it came true."""
+    folder = os.path.join(OUT, "history")
+    names = sorted((n for n in os.listdir(folder) if n.endswith("_weekly.json") and n[:10] < str(today)), reverse=True) if os.path.isdir(folder) else []
+    return next((p for p in (load(os.path.join(folder, n), {}).get("week") for n in names[:3]) if p), None)
+
+
+def weekly_verdict(week):
+    """The plan's lean in the shape every page shows a verdict in."""
+    votes = [{"vote": {"Helping": 1, "Hurting": -1}.get(p["state"], 0), "text": f"{p['name']}: {p['state'].lower()}"} for p in week["push"]]
+    lean = week["lean"]
+    return {"label": {1: "Slight lean up", 0: "No clear direction", -1: "Slight lean down"}[lean], "step": lean, "score": sum(x["vote"] for x in votes),
+            "agreeing": sum(x["vote"] == lean for x in votes), "total": len(votes), "signals": votes}
+
+
 def render(view, slot):
     from matplotlib.backends.backend_pdf import PdfPages
     os.makedirs(IMG, exist_ok=True)
@@ -1146,7 +1156,12 @@ def telegram(view, paths, pdf, url):
         print("telegram: skipped (secrets not set)")
         return False
     import requests
-    base, cap = f"https://api.telegram.org/bot{token}/", caption(view, url)
+    if view.get("week"):
+        import weekly_page
+        cap = weekly_page.caption(view, url)
+    else:
+        cap = caption(view, url)
+    base = f"https://api.telegram.org/bot{token}/"
     try:
         if len(paths) == 1:  # an album needs two or more photos; the pre-market plan is a single page
             with open(paths[0], "rb") as fh:
@@ -1161,7 +1176,7 @@ def telegram(view, paths, pdf, url):
             print("telegram: album failed", r.status_code, "- sending text")
             r = requests.post(base + "sendMessage", data={"chat_id": chat, "text": cap, "parse_mode": "HTML",
                                                           "disable_web_page_preview": "true"}, timeout=60)
-        if view["slot"] == "weekly":
+        if view["slot"] == "weekly" and not view.get("week"):
             with open(pdf, "rb") as fh:
                 requests.post(base + "sendDocument", data={"chat_id": chat}, files={"document": ("nse-desk-weekly.pdf", fh)}, timeout=90)
         print("telegram:", "sent" if r.ok else f"failed {r.status_code}")
@@ -1260,6 +1275,19 @@ def main():
     for iv in indices:
         iv["verdict"] = verdict(iv, view["sentiment"])
     view["regime"] = risk_regime(view["vix"], glob)
+    if slot == "weekly" and not fake:
+        try:
+            import weekly
+            view["week"] = weekly.build(today, previous_week_plan(today))
+            errors += [f"not read: {g}" for g in view["week"]["gaps"]]
+            for iv in indices:
+                iv["verdict"] = weekly_verdict(view["week"])
+                side = view["week"]["bank" if iv["key"] == "BANKNIFTY" else "nifty"]
+                if iv["key"] != "SENSEX":
+                    iv["exp"] = {"lo": side["band"][0], "hi": side["band"][1], "pct": r2((side["band"][1] / side["close"] - 1) * 100), "horizon": "week"}
+        except Exception as exc:                  # the desk still goes out, in its old form
+            print("weekly plan failed:", type(exc).__name__, exc)
+            errors.append("the weekly plan could not be counted")
     # Same day and same index values means a rerun of a run already posted; a new day always posts, even when
     # the values match (Saturday's weekly is built on Friday's closing bar).
     digest = hashlib.sha1(json.dumps([view["date"]] + [[i["close"], i["high"], i["low"]] for i in indices]).encode()).hexdigest()
@@ -1268,7 +1296,14 @@ def main():
     save(os.path.join(OUT, "history", f"{view['date']}_{slot}.json"), view)
     state["dates"] = sorted(set(state.get("dates", []) + [view["date"]]))[-40:]
     state.setdefault("hash", {})[slot] = digest
-    paths = render(view, slot)
+    paths = None
+    if view.get("week"):
+        try:
+            import weekly_page
+            paths = weekly_page.render(view, IMG)
+        except Exception as exc:
+            print("weekly pictures failed:", type(exc).__name__, exc)
+    paths = paths or render(view, slot)
     if "--no-telegram" in sys.argv:
         print("telegram: disabled by flag")
     elif dup and "--force" not in sys.argv:

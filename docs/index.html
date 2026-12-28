@@ -97,7 +97,7 @@ function strip(v){
 function plan(i,slot){
   var lv=i.levels,t=tn(i.bias),note=[];
   if(i.gap)note.push('<span class="'+cl(i.gap.pct)+'">Gap '+pc(i.gap.pct)+"</span>");
-  if(i.exp)note.push("VIX 1&sigma; "+f(i.exp.lo,0)+"&ndash;"+f(i.exp.hi,0));
+  if(i.exp)note.push((slot=="weekly"?"Likely ":"VIX 1&sigma; ")+f(i.exp.lo,0)+"&ndash;"+f(i.exp.hi,0));
   var h='<div class="card" style="border-left:4px solid var(--'+t+')"><div class="ch"><span class="pill" style="background:var(--ac)">'+esc(i.name)+(slot=="weekly"?" NEXT-WEEK":"")+' PLAN</span><span class="mut num" style="font-size:12px;font-weight:600">'+note.join(" &middot; ")+"</span></div><div class=\"lv\">";
   [["R2","dn"],["R1","dn"],["P","fl"],["S1","up"],["S2","up"]].forEach(function(k){h+='<div class="tile t-'+k[1]+'"><span class="lab '+k[1]+'">'+k[0]+'</span><b class="num">'+f(lv[k[0]],0)+'</b><span class="mut num" style="font-size:11px">'+pc((lv[k[0]]/i.close-1)*100,1)+"</span></div>"});
   h+='</div><div class="mut num" style="font-size:12px;margin-top:6px">'+(slot=="weekly"?"Week":"Prev")+" H "+f(lv.PH,0)+" &middot; L "+f(lv.PL,0)+" &middot; C "+f(lv.PC,0)
@@ -175,7 +175,7 @@ function draw(){
   $("#tabs").innerHTML=TABS.map(function(t){return '<button class="'+(t[0]==tab?"on":"")+'" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("");
   var foot="<footer>Source: Yahoo Finance; index quotes can lag about 15 minutes. Probabilities are historical frequencies, not forecasts. Not investment advice.</footer>";
   if(tab=="guide"){$("#app").innerHTML=GUIDE+foot;return}
-  get(day?"data/history/"+day+"_"+tab+".json":"data/"+tab+".json").then(function(v){$("#app").innerHTML=render(v)+foot});
+  get(day?"data/history/"+day+"_"+tab+".json":"data/"+tab+".json").then(function(v){$("#app").innerHTML=(v.week&&!day?[1,2,3].map(function(n){return '<img src="img/weekly_'+n+".png?d="+v.date+'" alt="Weekly plan, picture '+n+'" style="display:block;width:100%;max-width:720px;margin:0 auto 14px;border-radius:14px">'}).join(""):"")+render(v)+foot});
 }
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;location.hash=tab;draw();return}

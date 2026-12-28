@@ -67,6 +67,9 @@ jobs:
           case "$S" in pre|intra|post|weekly|rates) ;; *) S=post;; esac
           echo "slot=$S" >> "$GITHUB_OUTPUT"
           echo "slot: $S"
+      - name: Browser for the weekly pictures
+        if: steps.pick.outputs.slot == 'weekly'
+        run: pip install -q playwright && python -m playwright install --with-deps chromium || true
       - name: Build odds tables
         if: steps.pick.outputs.slot == 'rates' || hashFiles('data/base_rates.json') == ''
         run: python scripts/base_rates.py || true

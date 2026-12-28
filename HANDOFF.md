@@ -60,3 +60,11 @@ Actions > nse-desk > Run workflow. Slot: pre, intra, post, weekly or rates. Add 
   Body of the last candle fully covers the prior body, opposite colour, volume >= ENGULF_MIN_VOL (1.5) x the
   20-day / 10-week average. List keys fno_bull_engulf / fno_bear_engulf; columns eng (body x) and pre (prior 5 bars %).
   F&O symbols: NSE fo_mktlots.csv, fallback config/fno.csv (218 stocks from Kite futures on 2026-11-16).
+
+## 2026-12-28: new weekly plan
+- `scripts/weekly.py` counts the week's odds every Saturday from about 15 years of weeks: the India VIX range, last week's high and low breaking, US high-yield bonds
+  and the put-call ratio, and what the S&P 500, rupee and Hang Seng do in the same week. Only what held in 2012-19 and 2020-26 alike. The old weekly "history odds" are gone: they told nothing.
+- `scripts/weekly_page.py` draws three pictures with Chromium (Playwright, installed only for the weekly run). If the plan or the pictures fail, the old pages go out.
+- `data/pcr.json` grows by one reading a week (NSE's public participant file). `config/calendar.json` holds NSE's holidays and the big dates: add RBI's 2027-28 dates, and each December the next year.
+- `weekly.json` has a new `week` block; every older field stays, except the weekly `probs` and `range`. The weekly PDF is still made but no longer sent.
+- Tests: `python -m pytest tests`.
